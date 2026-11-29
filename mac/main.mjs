@@ -140,7 +140,8 @@ ipcMain.on("config", (ev) => {
   if (!daApp(ev.senderFrame?.url)) { ev.returnValue = null; return; }
   const tudo = { modo: config.modo, pastas: config.pastas, servidor: config.servidor, sessao: config.sessao, tokenDisco: config.tokenDisco, nome: process.env.USER || "eu" };
   // A página que veio do hub só precisa do servidor e da sessão (que já são desse servidor); pastas e chave do disco ficam no Mac.
-  if (webRemota && !doAssistente(ev.senderFrame?.url)) { delete tudo.pastas; delete tudo.tokenDisco; }
+  // Decide-se pelo modo, não pelo hub: fora do modo disco, nenhuma página além do assistente precisa delas.
+  if (config.modo !== "disco" && !doAssistente(ev.senderFrame?.url)) { delete tudo.pastas; delete tudo.tokenDisco; }
   ev.returnValue = tudo;
 });
 // Todos os pedidos da página passam por aqui: quem não é da app não chega às funções.
