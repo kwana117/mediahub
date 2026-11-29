@@ -74,12 +74,15 @@ async function sondarWeb() {
     if (!privado) { webRemota = null; return; }
     const id = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(3000) }); return r.ok ? (await r.json())?.Id : null; };
     const [doHub, doServidor] = await Promise.all([id(`${b}/jf/System/Info/Public`), id(`${s.base}/System/Info/Public`)]);
-    webRemota = doHub && doHub === doServidor ? b : null;
+    // O modo pode ter mudado enquanto se esperava pela rede: só se usa o hub se ainda estiver no modo servidor.
+    webRemota = config.modo === "servidor" && doHub && doHub === doServidor ? b : null;
   } catch { webRemota = null; }
 }
 setInterval(sondarWeb, 5 * 60_000).unref?.();
 
-const servidor = criarServidor({ publico: PUBLICO, pastaMac: join(AQUI, "web"), pastaAssistente: join(AQUI, "assistente"), obterModo: () => config.modo, disco, ponteRemota: ponte, webRemota: () => webRemota });
+const servidor = criarServidor({ publico: PUBLICO, pastaMac: join(AQUI, "web"), pastaAssistente: join(AQUI, "assistente"), obterModo: () => config.modo, disco, ponteRemota: ponte, webRemota: () => (config.modo === "servidor" ? webRemota : null) });
+// Ao mudar de modo, a origem da biblioteca perde service workers e caches (a página do hub não deixa nada para trás).
+const limparBiblioteca = () => session.defaultSession.clearStorageData({ origin: origem, storages: ["serviceworkers", "cachestorage"] }).catch(() => {});
 
 // Porta fixa para a janela guardar as suas coisas no mesmo sítio; se estiver ocupada, outra qualquer.
 const PORTA = Number(process.env.MEDIAHUB_PORTA || 38097);
@@ -141,7 +144,7 @@ ipcMain.on("config", (ev) => {
   const tudo = { modo: config.modo, pastas: config.pastas, servidor: config.servidor, sessao: config.sessao, tokenDisco: config.tokenDisco, nome: process.env.USER || "eu" };
   // A página que veio do hub só precisa do servidor e da sessão (que já são desse servidor); pastas e chave do disco ficam no Mac.
   // Decide-se pelo modo, não pelo hub: fora do modo disco, nenhuma página além do assistente precisa delas.
-  if (config.modo !== "disco" && !doAssistente(ev.senderFrame?.url)) { delete tudo.pastas; delete tudo.tokenDisco; }
+  if ((config.modo !== "disco" || webRemota) && !doAssistente(ev.senderFrame?.url)) { delete tudo.pastas; delete tudo.tokenDisco; }
   ev.returnValue = tudo;
 });
 // Todos os pedidos da página passam por aqui: quem não é da app não chega às funções.
@@ -173,6 +176,7 @@ pedido("entrar-servidor", async (_e, { endereco, nome, senha, deviceId }) => {
     config.sessao = { token: a.AccessToken, uid: a.User.Id, nome: a.User.Name, deviceId: String(deviceId || "") };
     config.modo = "servidor";
     gravar();
+    await limparBiblioteca();
     await sondarWeb();
     return { ok: true, nome: a.User.Name, servidor: s.nome };
   } catch { return { ok: false, erro: "O servidor não respondeu a tempo." }; }
@@ -184,6 +188,7 @@ pedido("usar-pastas", async (_e, pastas) => {
   config.modo = "disco";
   gravar();
   webRemota = null;
+  await limparBiblioteca();
   return lerPastas();
 });
 pedido("ler-outra-vez", () => (config.modo === "disco" ? lerPastas() : null));
