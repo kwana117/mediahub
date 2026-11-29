@@ -1,0 +1,2 @@
+{"name":"Media Hub","short_name":"Media Hub","start_url":"/","display":"standalone","background_color":"#EFEFEC","theme_color":"#EFEFEC",
+ "icons":[{"src":"/img/icone-180.png","sizes":"180x180","type":"image/png"},{"src":"/img/icone-512.png","sizes":"512x512","type":"image/png"}]}

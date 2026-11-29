@@ -1,0 +1,8 @@
+/* Secção "Biblioteca neste Mac" nas Definições. Usa as cores e letras da skin em uso. */
+.mac-modo{background:var(--cartao);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.mac-chip{align-self:flex-start;font:600 12px/1 var(--rotulo);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:var(--sel);color:var(--accao)}
+.mac-linha{display:grid;grid-template-columns:18px 96px 1fr;gap:12px;align-items:start;font-size:13px}
+.mac-linha svg{color:var(--accao);margin-top:2px}
+.mac-linha b{font-weight:600}
+.mac-linha span{color:var(--t2);font-family:'Fragment Mono',monospace;font-size:12px;overflow-wrap:anywhere}
+.mac-estado:empty{display:none}
